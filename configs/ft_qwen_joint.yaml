@@ -1,0 +1,35 @@
+include: data.yaml
+segments:
+  source: diarization
+llm:
+  model: ${WS}/models/Qwen3.8-27B
+  text_source: participant
+  max_chars: 40000
+  chat_template_kwargs:
+    enable_thinking: false
+ft:
+  name: qwen38_27b_f2_muon               # -> $EDAIC_RUNS/llm_ft_<name>/<stage>/
+  # Plan F2: joint 8-item LoRA (same JSON format as the zero-shot run) + Muon (Moonlight RMS-scaled)
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  exclude_modules: [visual, vision, mtp, lm_head]
+  load_in_4bit: false
+  # Muon hyperparameters
+  lr: 3.0e-4                             # RMS-matched to the AdamW scale
+  muon_momentum: 0.95
+  muon_nesterov: true
+  muon_ns_steps: 5
+  weight_decay: 0.01
+  # composite loss weights (at the 8 digit positions)
+  w_item: 1.0
+  w_total: 2.0
+  w_ce: 0.15
+  # schedule: 163 sessions x 3 epochs / accum 8 ~= 62 steps
+  epochs: 3
+  grad_accum: 8
+  warmup_ratio: 0.08
+  max_grad_norm: 1.0
+  max_len: 8192
+  seed: 0
+  log_every: 1
